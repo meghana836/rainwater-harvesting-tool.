@@ -1,0 +1,13 @@
+const form=document.querySelector("#estimate-form"), manual=document.querySelector("#manual-field"), help=document.querySelector("#auto-help");
+const mode=()=>document.querySelector('input[name="mode"]:checked').value;
+document.querySelectorAll('input[name="mode"]').forEach(x=>x.addEventListener("change",()=>{const m=mode()==="manual";manual.classList.toggle("hide",!m);help.classList.toggle("hide",m);document.querySelector("#rainfall").required=m;document.querySelector("#location").required=!m;}));
+let chart;
+form.addEventListener("submit",async e=>{e.preventDefault();const empty=document.querySelector("#empty"),result=document.querySelector("#result"),loading=document.querySelector("#loading"),error=document.querySelector("#error");empty.classList.add("hide");result.classList.add("hide");error.classList.add("hide");loading.classList.remove("hide");
+try{const payload={roof_area:document.querySelector("#roof-area").value,location:document.querySelector("#location").value,rainfall_mode:mode(),rainfall_mm:document.querySelector("#rainfall").value,coefficient:document.querySelector("#coefficient").value};
+const res=await fetch("/api/estimate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await res.json();if(!res.ok)throw new Error(d.error||"Calculation failed");
+document.querySelector("#litres").textContent=new Intl.NumberFormat("en-IN").format(d.harvestable_litres);document.querySelector("#place").textContent=d.location?`${d.location.name}${d.location.admin?", "+d.location.admin:""}, ${d.location.country} · five-year historical average`:"Based on manually entered rainfall";
+document.querySelector("#rain-out").textContent=d.rainfall_mm+" mm";document.querySelector("#area-out").textContent=d.roof_area+" m²";document.querySelector("#factor-out").textContent=d.coefficient.toFixed(2);
+const years=Object.keys(d.yearly_rainfall||{}).sort(),labels=years.length?years:["Entered rainfall"],values=years.length?years.map(y=>d.yearly_rainfall[y]):[d.rainfall_mm];if(chart)chart.destroy();
+chart=new Chart(document.querySelector("#rain-chart"),{type:"bar",data:{labels,datasets:[{data:values,backgroundColor:"#79b8a5",borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true}}}});
+loading.classList.add("hide");result.classList.remove("hide");
+}catch(err){loading.classList.add("hide");error.textContent=err.message;error.classList.remove("hide");empty.classList.remove("hide");}});
