@@ -14,6 +14,12 @@
 - Estimated harvestable litres and historical annual rainfall chart.
 - Saves estimates to MySQL when configured; calculator can run without MySQL.
 
+## Added planning tools
+- Feasibility checker using roof area × rainfall × roof runoff coefficient, with transparent screening recommendations.
+- Editable installation cost estimator with itemised INR totals, a 10% contingency line, CSV export and print support. Default prices are illustrative only.
+- Maintenance guide and checklist.
+- Browser-based maintenance reminders saved in the current browser's local storage. Notifications require permission and the page to be open. These reminders do not sync across devices; email and background push notifications are not configured.
+
 ## Formula
 `Harvestable litres = roof area (m²) × annual rainfall (mm) × runoff coefficient`
 1 mm of rainfall on 1 m² equals 1 litre.
