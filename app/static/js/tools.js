@@ -28,7 +28,7 @@ calcCost();
 const KEY="rainwise.maintenance.reminders.v1";
 const defaultTasks=[["Clean roof and gutters",30],["Inspect first-flush diverter",30],["Clean filter / leaf screen",30],["Inspect pipes and joints",90],["Inspect storage tank and lid",180],["Annual system review",365]];
 let tasks=[];
-try{tasks=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(tasks))tasks=[];}catch{tasks=[];}
+try{const saved=localStorage.getItem(KEY);tasks=saved?JSON.parse(saved):defaultTasks.map(([name,days],i)=>({id:"starter-"+i,name,date:addDays(iso(new Date()),days),repeat:days,notifiedForToday:""}));if(!Array.isArray(tasks))tasks=[];}catch{tasks=[];}
 const iso=d=>{const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 function addDays(date,days){const d=new Date(date+"T12:00:00");d.setDate(d.getDate()+days);return iso(d);}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch{alert("Could not save reminders in this browser. Check available storage.");}}
@@ -39,7 +39,10 @@ function notifyDue(){if(!("Notification"in window)||Notification.permission!=="g
 $("#reminder-form")?.addEventListener("submit",e=>{e.preventDefault();const name=$("#reminder-task").value.trim(),date=$("#reminder-date").value;if(!name||!date)return;tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,date,repeat:Number($("#reminder-repeat").value),notifiedForToday:""});save();render();e.target.reset();});
 $("#reminder-date")&&( $("#reminder-date").value=iso(new Date()) );
 $("#reminder-list")?.addEventListener("click",e=>{const done=e.target.closest("[data-done]")?.dataset.done,del=e.target.closest("[data-delete]")?.dataset.delete;if(done){const t=tasks.find(x=>x.id===done);if(t){if(t.repeat>0){t.date=addDays(iso(new Date()),t.repeat);t.notifiedForToday="";}else tasks=tasks.filter(x=>x.id!==done);save();render();}}if(del){tasks=tasks.filter(x=>x.id!==del);save();render();}});
-$("#maintenance-reset")?.addEventListener("click",()=>{if(!confirm("Replace your current reminders with the suggested maintenance schedule?"))return;const start=iso(new Date());tasks=defaultTasks.map(([name,days],i)=>({id:"starter-"+i,name,date:addDays(start,days),repeat:days,notifiedForToday:""}));save();render();});
+const CHECK_KEY="rainwise.maintenance.checklist.v1";
+let checked={};try{checked=JSON.parse(localStorage.getItem(CHECK_KEY)||"{}")||{};}catch{checked={};}
+document.querySelectorAll("[data-maintenance-check]").forEach(box=>{box.checked=!!checked[box.dataset.maintenanceCheck];box.addEventListener("change",()=>{checked[box.dataset.maintenanceCheck]=box.checked;try{localStorage.setItem(CHECK_KEY,JSON.stringify(checked));}catch{}});});
+$("#maintenance-reset")?.addEventListener("click",()=>{if(!confirm("Restore the suggested reminder schedule and clear checklist ticks?"))return;const start=iso(new Date());tasks=defaultTasks.map(([name,days],i)=>({id:"starter-"+i,name,date:addDays(start,days),repeat:days,notifiedForToday:""}));checked={};try{localStorage.setItem(CHECK_KEY,"{}");}catch{}document.querySelectorAll("[data-maintenance-check]").forEach(box=>box.checked=false);save();render();});
 function updatePermission(){const el=$("#notification-status"),btn=$("#enable-notifications");if(!("Notification"in window)){el.textContent="Notifications are not supported in this browser";btn.disabled=true;return;}el.textContent=Notification.permission==="granted"?"Notifications enabled":Notification.permission==="denied"?"Notifications blocked in browser settings":"Permission not requested";}
 $("#enable-notifications")?.addEventListener("click",async()=>{if(!("Notification"in window)){updatePermission();return;}try{await Notification.requestPermission();updatePermission();notifyDue();}catch{updatePermission();}});
 render();updatePermission();notifyDue();setInterval(()=>{notifyDue();render();},60000);
